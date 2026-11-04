@@ -1,11 +1,12 @@
 fastapi
 uvicorn
 watchfiles
-sqlalchemy
+sqlalchemy==2.0.51
 psycopg2-binary
 alembic
-motor
-beanie
+motor==3.7.1
+pymongo==4.18.2
+beanie==2.0.0
 pytest
 pytest-asyncio
 pydantic
