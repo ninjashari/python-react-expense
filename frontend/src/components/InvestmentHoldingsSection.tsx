@@ -284,7 +284,15 @@ const InvestmentHoldingsSection: React.FC<{
     },
   });
 
-  const items = holdings?.holdings ?? [];
+  // Grouped by type (in HOLDING_TYPE_LABELS order), then active before closed, then largest value first.
+  const typeOrder = Object.keys(HOLDING_TYPE_LABELS);
+  const rank = (t: string) => (typeOrder.indexOf(t) === -1 ? typeOrder.length : typeOrder.indexOf(t));
+  const items = [...(holdings?.holdings ?? [])].sort(
+    (a, b) =>
+      rank(a.holding_type) - rank(b.holding_type) ||
+      Number(a.status !== 'active') - Number(b.status !== 'active') ||
+      b.value - a.value
+  );
   const totals = holdings?.totals;
 
   const openAdd = () => { setEditing(null); setDialogOpen(true); };
