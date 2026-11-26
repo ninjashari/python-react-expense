@@ -18,7 +18,6 @@ import {
   InvestmentHolding,
   InvestmentHoldingInput,
   HoldingLinkPreview,
-  InvestmentsTimeline,
   InvestmentsFilterParams,
 } from '../types';
 
@@ -346,8 +345,6 @@ export const rewardPointsApi = {
 export const investmentsApi = {
   getSummary: (params?: InvestmentsFilterParams): Promise<InvestmentsSummary> =>
     api.get('/investments/summary', { params }).then(res => res.data),
-  getTimeline: (params?: InvestmentsFilterParams): Promise<InvestmentsTimeline> =>
-    api.get('/investments/timeline', { params }).then(res => res.data),
   createHolding: (data: InvestmentHoldingInput): Promise<InvestmentHolding> =>
     api.post('/investments/holdings', data).then(res => res.data),
   updateHolding: (id: string, data: InvestmentHoldingInput): Promise<InvestmentHolding> =>

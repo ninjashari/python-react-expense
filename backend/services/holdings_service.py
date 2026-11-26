@@ -16,20 +16,6 @@ from database_mongo import ensure_mongo_ready
 from models_mongo import AccountDocument, TransactionDocument
 from models_mongo.investment_holdings import InvestmentHoldingDocument
 
-HOLDING_TYPE_COLORS = {
-    "ppf": "#5e35b1",
-    "epf": "#3949ab",
-    "eps": "#7986cb",
-    "mutual_fund": "#1e88e5",
-    "fixed_deposit": "#43a047",
-    "recurring_deposit": "#fb8c00",
-    "stocks": "#8e24aa",
-    "insurance": "#00897b",
-    "bonds": "#6d4c41",
-    "other": "#546e7a",
-}
-
-
 def _d(v) -> Decimal:
     return Decimal(str(v)) if v is not None else Decimal("0")
 
@@ -136,31 +122,3 @@ def tracked_account_ids(results: List[HoldingResult]) -> Set[str]:
 
 def linked_transaction_ids(results: List[HoldingResult]) -> Set[str]:
     return {str(t.id) for r in results for t in r.linked}
-
-
-def holding_timeline_events(results: List[HoldingResult]) -> List[dict]:
-    """Invest/redeem events per holding with the holding's running net principal after each."""
-    events = []
-    for r in results:
-        running = Decimal("0")
-        for t in r.linked:
-            amount = _d(t.amount)
-            if r.doc.tracked_account_id:
-                direction = "invested" if t.to_account_id == r.doc.tracked_account_id else "withdrawn"
-            else:
-                direction = "invested" if t.type == "expense" else "withdrawn"
-            running = running + amount if direction == "invested" else max(Decimal("0"), running - amount)
-            events.append(dict(
-                id=t.id,
-                date=t.date.date() if isinstance(t.date, datetime) else t.date,
-                direction=direction,
-                amount=amount,
-                account_id=t.account_id,
-                account_name=r.funding_account_name,
-                holding_id=r.doc.id,
-                holding_name=r.doc.name,
-                color=HOLDING_TYPE_COLORS.get(r.doc.holding_type, "#546e7a"),
-                running_after=running,
-                description=t.description,
-            ))
-    return events

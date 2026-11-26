@@ -236,29 +236,6 @@ export interface InvestmentsSummary {
   currently_invested: number;
 }
 
-export interface InvestmentTimelineEvent {
-  id: string;
-  date: string;
-  group: 'A' | 'B' | 'H';
-  direction: 'invested' | 'withdrawn';
-  amount: number;
-  account_id: string;
-  account_name: string;
-  to_account_id?: string;
-  to_account_name?: string;
-  category_id?: string;
-  category_name?: string;
-  category_color?: string;
-  running_principal_after?: number;
-  realized_gain_loss_delta?: number;
-  description?: string;
-}
-
-export interface InvestmentsTimeline {
-  events: InvestmentTimelineEvent[];
-  total_count: number;
-}
-
 export interface InvestmentsFilterParams {
   start_date?: string;
   end_date?: string;

@@ -161,26 +161,3 @@ class InvestmentsSummaryResponse(BaseModel):
     # Always lifetime figures, unaffected by the start_date/end_date view filter.
     lifetime_profit_loss: float
     currently_invested: float
-
-
-class TimelineEvent(BaseModel):
-    id: uuid.UUID
-    date: DateType
-    group: str  # 'A' | 'B' | 'H' (standalone holding)
-    direction: str  # 'invested' | 'withdrawn'
-    amount: float
-    account_id: uuid.UUID
-    account_name: str
-    to_account_id: Optional[uuid.UUID] = None
-    to_account_name: Optional[str] = None
-    category_id: Optional[uuid.UUID] = None
-    category_name: Optional[str] = None
-    category_color: Optional[str] = None
-    running_principal_after: Optional[float] = None
-    realized_gain_loss_delta: Optional[float] = None
-    description: Optional[str] = None
-
-
-class InvestmentsTimelineResponse(BaseModel):
-    events: List[TimelineEvent]
-    total_count: int

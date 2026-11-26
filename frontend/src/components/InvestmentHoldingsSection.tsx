@@ -132,7 +132,6 @@ const HoldingDialog: React.FC<{
       initial ? investmentsApi.updateHolding(initial.id, payload) : investmentsApi.createHolding(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['investments-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['investments-timeline'] });
       onClose();
     },
     onError: (e: any) => setError(e?.response?.data?.detail ?? 'Failed to save holding'),
@@ -282,7 +281,6 @@ const InvestmentHoldingsSection: React.FC<{
     mutationFn: (id: string) => investmentsApi.deleteHolding(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['investments-summary'] });
-      queryClient.invalidateQueries({ queryKey: ['investments-timeline'] });
     },
   });
 

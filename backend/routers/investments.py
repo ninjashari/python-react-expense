@@ -21,8 +21,6 @@ from schemas.investments import (
     GroupBTotals,
     GroupBSummary,
     InvestmentsSummaryResponse,
-    TimelineEvent,
-    InvestmentsTimelineResponse,
     InvestmentDirection,
     HOLDING_TYPES,
     HoldingCreate,
@@ -38,7 +36,6 @@ from services.holdings_service import (
     resolve_holdings,
     linked_transaction_ids,
     tracked_account_ids,
-    holding_timeline_events,
     find_linked_transactions,
 )
 from models_mongo.investment_holdings import InvestmentHoldingDocument
@@ -50,9 +47,6 @@ from services.investment_service import (
     fetch_group_b_transactions_mongo,
     replay_all_group_b_categories,
     build_group_b_account_cashflow,
-    group_a_transaction_events,
-    group_a_transaction_events_mongo,
-    build_timeline,
 )
 from utils.auth import get_current_active_user
 from config import READ_SOURCE
@@ -438,135 +432,4 @@ async def get_investments_summary(
     return _process_investments_summary(
         group_a_calc, all_group_a_account_ids, group_b_txns, categories_by_id,
         category_id_filter, account_id_filter, direction, start_date, end_date, holding_results,
-    )
-
-
-def _fetch_timeline_inputs_pg(db: Session, user_id: uuid.UUID):
-    all_group_a_account_ids = {
-        a.id for a in db.query(Account.id)
-        .filter(Account.user_id == user_id, Account.type.in_(BALANCE_TRACKED_TYPES))
-        .all()
-    }
-    group_a_txns = group_a_transaction_events(db, user_id, list(all_group_a_account_ids))
-    group_b_txns = fetch_group_b_transactions(db, user_id, all_group_a_account_ids)
-    categories = (
-        db.query(Category)
-        .filter(Category.user_id == user_id, Category.is_investment.is_(True))
-        .all()
-    )
-    categories_by_id = {c.id: c for c in categories}
-    return all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id
-
-
-async def _fetch_timeline_inputs_mongo(user_id: str):
-    all_accounts = await AccountDocument.find(AccountDocument.user_id == user_id).to_list()
-    all_group_a_account_ids = {a.id for a in all_accounts if a.type in BALANCE_TRACKED_TYPES}
-    group_a_txns = await group_a_transaction_events_mongo(user_id, list(all_group_a_account_ids))
-    group_b_txns = await fetch_group_b_transactions_mongo(user_id, all_group_a_account_ids)
-    categories = await CategoryDocument.find(
-        CategoryDocument.user_id == user_id, CategoryDocument.is_investment == True  # noqa: E712
-    ).to_list()
-    categories_by_id = {c.id: c for c in categories}
-    return all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id
-
-
-def _process_investments_timeline(
-    all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id,
-    account_id_filter, category_id_filter, direction, start_date, end_date, holding_results=(),
-) -> InvestmentsTimelineResponse:
-    excluded = linked_transaction_ids(list(holding_results))
-    group_b_txns = [t for t in group_b_txns if str(t.id) not in excluded]
-    group_b_replay = replay_all_group_b_categories(group_b_txns)
-    tracked = tracked_account_ids(list(holding_results))
-    if tracked:
-        group_a_txns = [t for t in group_a_txns if str(t.account_id) not in tracked and str(t.to_account_id) not in tracked]
-        all_group_a_account_ids = {a for a in all_group_a_account_ids if str(a) not in tracked}
-    direction_value = None if direction == InvestmentDirection.both else direction.value
-
-    events = build_timeline(
-        group_a_txns,
-        all_group_a_account_ids,
-        group_b_replay,
-        categories_by_id,
-        account_ids_filter=account_id_filter,
-        category_ids_filter=category_id_filter,
-        direction_filter=direction_value,
-        start_date=start_date,
-        end_date=end_date,
-    )
-
-    response_events = [
-        TimelineEvent(
-            id=e.id,
-            date=e.date,
-            group=e.group,
-            direction=e.direction,
-            amount=float(e.amount),
-            account_id=e.account_id,
-            account_name=e.account_name,
-            to_account_id=e.to_account_id,
-            to_account_name=e.to_account_name,
-            category_id=e.category_id,
-            category_name=e.category_name,
-            category_color=e.category_color,
-            running_principal_after=float(e.running_principal_after) if e.running_principal_after is not None else None,
-            realized_gain_loss_delta=float(e.realized_gain_loss_delta) if e.realized_gain_loss_delta is not None else None,
-            description=e.description,
-        )
-        for e in events
-    ]
-
-    for h in holding_timeline_events(list(holding_results)):
-        if direction_value and h['direction'] != direction_value:
-            continue
-        if (start_date and h['date'] < start_date) or (end_date and h['date'] > end_date):
-            continue
-        response_events.append(TimelineEvent(
-            id=h['id'], date=h['date'], group='H', direction=h['direction'], amount=float(h['amount']),
-            account_id=h['account_id'], account_name=h['account_name'],
-            category_id=h['holding_id'], category_name=h['holding_name'], category_color=h['color'],
-            running_principal_after=float(h['running_after']), description=h['description'],
-        ))
-    response_events.sort(key=lambda e: (e.date, str(e.id)))
-
-    return InvestmentsTimelineResponse(events=response_events, total_count=len(response_events))
-
-
-@router.get("/timeline", response_model=InvestmentsTimelineResponse)
-async def get_investments_timeline(
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
-    account_ids: Optional[str] = Query(None, description="Comma-separated account IDs"),
-    category_ids: Optional[str] = Query(None, description="Comma-separated category IDs"),
-    direction: InvestmentDirection = InvestmentDirection.both,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_active_user),
-):
-    """
-    Chronological invest/withdraw events across both groups, for the activity feed and the
-    cumulative timeline chart. Filters here are VIEW filters applied to the merged, already-
-    replayed event list — a category's running_principal_after/realized_gain_loss_delta always
-    reflect its full lifetime history even if some events end up hidden by these filters.
-    """
-    account_id_filter = _parse_ids(account_ids)
-    category_id_filter = _parse_ids(category_ids)
-
-    if READ_SOURCE == "mongo":
-        user_id_str = str(current_user.id)
-        account_id_filter_mongo = {str(a) for a in account_id_filter} if account_id_filter is not None else None
-        category_id_filter_mongo = {str(c) for c in category_id_filter} if category_id_filter is not None else None
-        all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id = await _fetch_timeline_inputs_mongo(user_id_str)
-        holding_results = await _scoped_holdings(user_id_str, account_id_filter, category_id_filter)
-        return _process_investments_timeline(
-            all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id,
-            account_id_filter_mongo, category_id_filter_mongo, direction, start_date, end_date, holding_results,
-        )
-
-    all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id = await run_in_threadpool(
-        _fetch_timeline_inputs_pg, db, current_user.id
-    )
-    holding_results = await _scoped_holdings(str(current_user.id), account_id_filter, category_id_filter)
-    return _process_investments_timeline(
-        all_group_a_account_ids, group_a_txns, group_b_txns, categories_by_id,
-        account_id_filter, category_id_filter, direction, start_date, end_date, holding_results,
     )
