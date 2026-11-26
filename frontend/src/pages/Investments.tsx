@@ -30,8 +30,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { investmentsApi, accountsApi, categoriesApi } from '../services/api';
 import CategoryPieChart from '../components/CategoryPieChart';
-import InvestmentTimelineChart from '../components/InvestmentTimelineChart';
-import InvestmentActivityFeed from '../components/InvestmentActivityFeed';
+import InvestmentHoldingsSection from '../components/InvestmentHoldingsSection';
 import MultiSelectDropdown, { Option } from '../components/MultiSelectDropdown';
 import { usePersistentFilters } from '../hooks/usePersistentFilters';
 import { formatCurrency, formatDate, formatAccountType } from '../utils/formatters';
@@ -149,14 +148,8 @@ const Investments: React.FC = () => {
     queryFn: () => investmentsApi.getSummary(apiParams),
   });
 
-  const { data: timeline, isLoading: timelineLoading } = useQuery({
-    queryKey: ['investments-timeline', apiParams],
-    queryFn: () => investmentsApi.getTimeline(apiParams),
-  });
-
   const groupA = data?.group_a;
   const groupB = data?.group_b;
-  const timelineEvents = timeline?.events ?? [];
 
   const incomeCategoryChartData = useMemo(
     () =>
@@ -299,7 +292,7 @@ const Investments: React.FC = () => {
             value={data?.lifetime_profit_loss ?? 0}
             color={gainLossGradient(data?.lifetime_profit_loss ?? 0)}
             icon={<TrendingUp />}
-            subtitle="Balance-tracked gain/loss + realized cash-flow profit (lifetime)"
+            subtitle="Holdings gain/loss + balance-tracked gain/loss + realized cash-flow P&L (lifetime)"
           />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -308,7 +301,7 @@ const Investments: React.FC = () => {
             value={data?.currently_invested ?? 0}
             color="linear-gradient(135deg, #1565c0 0%, #42a5f5 100%)"
             icon={<Savings />}
-            subtitle="Principal still deployed, not yet withdrawn (lifetime)"
+            subtitle="Holdings + balance-tracked + category principal still deployed (lifetime)"
           />
         </Grid>
       </Grid>
@@ -318,8 +311,14 @@ const Investments: React.FC = () => {
         </Typography>
       )}
 
+      <InvestmentHoldingsSection
+        holdings={data?.holdings}
+        accounts={accounts ?? []}
+        hidden={filters.categoryIds.length > 0}
+      />
+
       {/* Group A summary cards */}
-      <Grid container spacing={2} sx={{ mb: 1 }}>
+      {hasBalanceTrackedAccounts && <Grid container spacing={2} sx={{ mb: 1 }}>
         <Grid item xs={12} sm={6} md={4}>
           <SummaryCard
             title="Portfolio Value"
@@ -347,9 +346,9 @@ const Investments: React.FC = () => {
             subtitle="Portfolio value minus net invested"
           />
         </Grid>
-      </Grid>
+      </Grid>}
 
-      {!hasBalanceTrackedAccounts && (
+      {!hasBalanceTrackedAccounts && (data?.holdings?.holdings.length ?? 0) === 0 && (
         <Alert severity="info" sx={{ mb: 3 }}>
           No PPF or Investment accounts found. Add one from the Accounts page to see its balance and implied gain/loss here.
         </Alert>
@@ -435,7 +434,7 @@ const Investments: React.FC = () => {
       <Box mb={2}>
         <Typography variant="h6">Investment-Tagged Cash Flows (Other Accounts)</Typography>
         <Typography variant="body2" color="text.secondary">
-          Transactions in categories marked "Investment" on accounts other than the ones above. "Currently Invested" and "Realized P&amp;L" come from a running-principal replay: a withdrawal that exceeds what's still deployed in a category is treated as realized profit, closing that cycle out.
+          Transactions in categories marked "Investment" on accounts other than the ones above, excluding those linked to a holding. "Currently Invested" and "Realized P&amp;L" come from a running-principal replay: a withdrawal that exceeds what's still deployed in a category is treated as realized profit, closing that cycle out. A transaction marked as investment completed writes off any principal still outstanding as a realized loss.
         </Typography>
       </Box>
 
@@ -475,7 +474,7 @@ const Investments: React.FC = () => {
             </Grid>
             <Grid item xs={12} sm={6} md={3}>
               <SummaryCard
-                title="Realized Profit"
+                title="Realized P&L"
                 value={groupB?.totals.total_realized_gain_loss ?? 0}
                 color="linear-gradient(135deg, #6a1b9a 0%, #ba68c8 100%)"
                 icon={<PieChartIcon />}
@@ -552,7 +551,7 @@ const Investments: React.FC = () => {
                       <Typography variant="body2" fontWeight="medium">{formatCurrency(cat.running_principal)}</Typography>
                     </TableCell>
                     <TableCell align="right">
-                      <Typography variant="body2" fontWeight="medium" color={cat.realized_gain_loss > 0 ? 'success.main' : 'text.secondary'}>
+                      <Typography variant="body2" fontWeight="medium" color={cat.realized_gain_loss > 0 ? 'success.main' : cat.realized_gain_loss < 0 ? 'error.main' : 'text.secondary'}>
                         {formatCurrency(cat.realized_gain_loss)}
                       </Typography>
                     </TableCell>
@@ -611,30 +610,6 @@ const Investments: React.FC = () => {
               </TableBody>
             </Table>
           </TableContainer>
-        </>
-      )}
-
-      <Divider sx={{ mb: 3 }} />
-
-      <Box mb={2}>
-        <Typography variant="h6">Timeline</Typography>
-        <Typography variant="body2" color="text.secondary">
-          When you invested and withdrew, from/to where, per category — respects all filters above.
-        </Typography>
-      </Box>
-
-      {timelineLoading ? (
-        <Box display="flex" justifyContent="center" py={4}>
-          <CircularProgress size={28} />
-        </Box>
-      ) : (
-        <>
-          <Card sx={{ mb: 3 }}>
-            <CardContent>
-              <InvestmentTimelineChart events={timelineEvents} />
-            </CardContent>
-          </Card>
-          <InvestmentActivityFeed events={timelineEvents} />
         </>
       )}
     </Box>

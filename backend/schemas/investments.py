@@ -76,9 +76,87 @@ class GroupBSummary(BaseModel):
     totals: GroupBTotals
 
 
+HOLDING_TYPES = ("ppf", "epf", "eps", "mutual_fund", "fixed_deposit", "recurring_deposit", "stocks", "insurance", "bonds", "other")
+
+
+class HoldingBase(BaseModel):
+    name: str
+    holding_type: str = "other"
+    institution: Optional[str] = None
+    funding_account_id: uuid.UUID
+    link_pattern: Optional[str] = None
+    link_any_account: bool = False
+    tracked_account_id: Optional[uuid.UUID] = None
+    start_date: Optional[DateType] = None
+    invested_amount: Optional[float] = None
+    current_value: Optional[float] = None
+    current_value_as_of: Optional[DateType] = None
+    maturity_amount: Optional[float] = None
+    maturity_date: Optional[DateType] = None
+    installment_amount: Optional[float] = None
+    interest_rate: Optional[float] = None
+    status: str = "active"
+    notes: Optional[str] = None
+
+
+class HoldingCreate(HoldingBase):
+    pass
+
+
+class HoldingUpdate(HoldingBase):
+    pass
+
+
+class HoldingSummary(HoldingBase):
+    id: uuid.UUID
+    funding_account_name: str
+    linked_transaction_count: int
+    total_invested: float
+    total_redeemed: float
+    net_invested: float
+    value: float
+    gain_loss: float
+    expected_maturity_gain: Optional[float] = None
+
+
+class HoldingsTotals(BaseModel):
+    net_invested: float
+    value: float
+    gain_loss: float
+    expected_maturity_value: float
+
+
+class HoldingsSummary(BaseModel):
+    holdings: List[HoldingSummary]
+    totals: HoldingsTotals
+
+
+class LinkPreviewRequest(BaseModel):
+    funding_account_id: uuid.UUID
+    link_pattern: Optional[str] = None
+    link_any_account: bool = False
+    start_date: Optional[DateType] = None
+
+
+class LinkedTransaction(BaseModel):
+    id: uuid.UUID
+    date: DateType
+    type: str
+    amount: float
+    description: Optional[str] = None
+
+
+class LinkPreviewResponse(BaseModel):
+    count: int
+    invested: float
+    redeemed: float
+    transactions: List[LinkedTransaction]
+
+
 class InvestmentsSummaryResponse(BaseModel):
     group_a: GroupASummary
     group_b: GroupBSummary
+    holdings: Optional[HoldingsSummary] = None
     # Combined headline figures: group_a totals + group_b running-principal totals.
     # Always lifetime figures, unaffected by the start_date/end_date view filter.
     lifetime_profit_loss: float
@@ -88,7 +166,7 @@ class InvestmentsSummaryResponse(BaseModel):
 class TimelineEvent(BaseModel):
     id: uuid.UUID
     date: DateType
-    group: str  # 'A' | 'B'
+    group: str  # 'A' | 'B' | 'H' (standalone holding)
     direction: str  # 'invested' | 'withdrawn'
     amount: float
     account_id: uuid.UUID

@@ -167,9 +167,71 @@ export interface GroupBSummary {
   totals: GroupBTotals;
 }
 
+export type HoldingType =
+  | 'ppf'
+  | 'epf'
+  | 'eps'
+  | 'mutual_fund'
+  | 'fixed_deposit'
+  | 'recurring_deposit'
+  | 'stocks'
+  | 'insurance'
+  | 'bonds'
+  | 'other';
+
+export interface InvestmentHoldingInput {
+  name: string;
+  holding_type: HoldingType;
+  institution?: string | null;
+  funding_account_id: string;
+  link_pattern?: string | null;
+  link_any_account?: boolean;
+  tracked_account_id?: string | null;
+  start_date?: string | null;
+  invested_amount?: number | null;
+  current_value?: number | null;
+  current_value_as_of?: string | null;
+  maturity_amount?: number | null;
+  maturity_date?: string | null;
+  installment_amount?: number | null;
+  interest_rate?: number | null;
+  status: 'active' | 'closed';
+  notes?: string | null;
+}
+
+export interface InvestmentHolding extends InvestmentHoldingInput {
+  id: string;
+  funding_account_name: string;
+  linked_transaction_count: number;
+  total_invested: number;
+  total_redeemed: number;
+  net_invested: number;
+  value: number;
+  gain_loss: number;
+  expected_maturity_gain?: number | null;
+}
+
+export interface HoldingsSummary {
+  holdings: InvestmentHolding[];
+  totals: {
+    net_invested: number;
+    value: number;
+    gain_loss: number;
+    expected_maturity_value: number;
+  };
+}
+
+export interface HoldingLinkPreview {
+  count: number;
+  invested: number;
+  redeemed: number;
+  transactions: { id: string; date: string; type: string; amount: number; description?: string }[];
+}
+
 export interface InvestmentsSummary {
   group_a: GroupASummary;
   group_b: GroupBSummary;
+  holdings?: HoldingsSummary;
   lifetime_profit_loss: number;
   currently_invested: number;
 }
@@ -177,7 +239,7 @@ export interface InvestmentsSummary {
 export interface InvestmentTimelineEvent {
   id: string;
   date: string;
-  group: 'A' | 'B';
+  group: 'A' | 'B' | 'H';
   direction: 'invested' | 'withdrawn';
   amount: number;
   account_id: string;

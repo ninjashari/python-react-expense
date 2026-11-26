@@ -42,6 +42,7 @@ class TransactionBase(BaseModel):
     payee_id: Optional[uuid.UUID] = None
     category_id: Optional[uuid.UUID] = None
     reward_points: Optional[int] = None
+    investment_completed: bool = False
 
 class TransactionCreate(TransactionBase):
     pass
@@ -57,6 +58,7 @@ class TransactionUpdate(BaseModel):
     payee_id: Optional[uuid.UUID] = None
     category_id: Optional[uuid.UUID] = None
     reward_points: Optional[int] = None
+    investment_completed: Optional[bool] = None
 
 class TransactionResponse(TransactionBase):
     id: uuid.UUID

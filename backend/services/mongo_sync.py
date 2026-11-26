@@ -100,6 +100,7 @@ async def _mirror_transaction_upsert_inner(db: Session, transaction_id) -> None:
             balance_after_transaction=float(txn.balance_after_transaction) if txn.balance_after_transaction is not None else None,
             to_account_balance_after=float(txn.to_account_balance_after) if txn.to_account_balance_after is not None else None,
             reward_points=float(txn.reward_points) if txn.reward_points is not None else None,
+            investment_completed=bool(txn.investment_completed),
             account=_account_ref(txn.account),
             to_account=_account_ref(txn.to_account),
             category=_category_ref(txn.category),

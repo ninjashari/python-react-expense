@@ -10,6 +10,7 @@ from .learning import (
     LearningStatisticsDocument,
 )
 from .reward_points import RewardPointRedemptionDocument, RewardPointBonusDocument
+from .investment_holdings import InvestmentHoldingDocument
 
 ALL_DOCUMENT_MODELS = [
     UserDocument,
@@ -23,6 +24,7 @@ ALL_DOCUMENT_MODELS = [
     LearningStatisticsDocument,
     RewardPointRedemptionDocument,
     RewardPointBonusDocument,
+    InvestmentHoldingDocument,
 ]
 
 __all__ = [
@@ -30,6 +32,6 @@ __all__ = [
     "TransactionDocument", "AccountRef", "CategoryRef", "PayeeRef",
     "UserTransactionPatternDocument", "UserSelectionHistoryDocument",
     "UserCorrectionPatternDocument", "LearningStatisticsDocument",
-    "RewardPointRedemptionDocument", "RewardPointBonusDocument",
+    "RewardPointRedemptionDocument", "RewardPointBonusDocument", "InvestmentHoldingDocument",
     "ALL_DOCUMENT_MODELS",
 ]

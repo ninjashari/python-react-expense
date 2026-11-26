@@ -36,7 +36,9 @@ if not test -d .venv
     exit 1
 end
 
-fish -c 'source .venv/bin/activate.fish; echo "✅ Backend virtual environment activated"; echo "🌐 Starting FastAPI server on http://localhost:8000"; python -m uvicorn main:app --reload --reload-exclude ".venv/*" --port 8000' &
+# Call the venv's python directly: activate.fish hardcodes the path the venv was
+# created at, so sourcing it silently falls back to system python if the repo moved.
+fish -c 'echo "🌐 Starting FastAPI server on http://localhost:8000"; .venv/bin/python -m uvicorn main:app --reload --reload-exclude ".venv/*" --port 8000' &
 set backend_pid $last_pid
 
 cd ..

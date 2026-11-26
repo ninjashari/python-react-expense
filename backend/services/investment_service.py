@@ -51,6 +51,7 @@ class ReplayTxn:
     amount: Decimal
     account_id: Any
     account_name: str
+    completed: bool = False  # final txn of an investment cycle: leftover principal becomes a realized loss
 
 
 @dataclass
@@ -86,7 +87,10 @@ def replay_category_transactions(txns: Sequence[ReplayTxn]) -> CategoryReplayRes
                                                     so a later investment starts a fresh cycle
                                                     untouched by this one.
 
-    NOTE: this can only ever realize a PROFIT, never a loss. A withdrawal that's smaller than the
+    Loss: a transaction flagged `investment_completed` closes its cycle - any principal still
+    outstanding after it is booked as a realized loss and the principal resets to 0.
+
+    NOTE: without that flag this can only ever realize a PROFIT, never a loss. A withdrawal that's smaller than the
     outstanding principal is indistinguishable, in a cash-only model, from "giving up" on money
     still notionally invested vs. a partial withdrawal that leaves the rest to keep growing — so
     no loss is ever inferred. This asymmetry is intentional; don't "fix" it into detecting losses,
@@ -116,6 +120,13 @@ def replay_category_transactions(txns: Sequence[ReplayTxn]) -> CategoryReplayRes
                 delta = txn.amount - running_principal
                 realized_gain_loss += delta
                 running_principal = Decimal('0')
+
+        # Explicitly closed cycle (investment_completed): whatever principal is still outstanding
+        # after this transaction is written off as a realized loss.
+        if txn.completed and running_principal > 0:
+            delta -= running_principal
+            realized_gain_loss -= running_principal
+            running_principal = Decimal('0')
 
         events.append(CategoryReplayEvent(
             transaction_id=txn.id,
@@ -189,6 +200,7 @@ def replay_all_group_b_categories(txns: List[Transaction]) -> Dict[uuid.UUID, Ca
             amount=Decimal(t.amount),
             account_id=t.account_id,
             account_name=t.account.name if t.account else '',
+            completed=bool(getattr(t, 'investment_completed', False)),
         ))
 
     return {

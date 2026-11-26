@@ -15,6 +15,9 @@ import {
   RewardPointsSummaryItem,
   RewardPointHistoryItem,
   InvestmentsSummary,
+  InvestmentHolding,
+  InvestmentHoldingInput,
+  HoldingLinkPreview,
   InvestmentsTimeline,
   InvestmentsFilterParams,
 } from '../types';
@@ -345,6 +348,14 @@ export const investmentsApi = {
     api.get('/investments/summary', { params }).then(res => res.data),
   getTimeline: (params?: InvestmentsFilterParams): Promise<InvestmentsTimeline> =>
     api.get('/investments/timeline', { params }).then(res => res.data),
+  createHolding: (data: InvestmentHoldingInput): Promise<InvestmentHolding> =>
+    api.post('/investments/holdings', data).then(res => res.data),
+  updateHolding: (id: string, data: InvestmentHoldingInput): Promise<InvestmentHolding> =>
+    api.put(`/investments/holdings/${id}`, data).then(res => res.data),
+  deleteHolding: (id: string): Promise<void> =>
+    api.delete(`/investments/holdings/${id}`).then(res => res.data),
+  previewHoldingLinks: (data: { funding_account_id: string; link_pattern?: string | null; link_any_account?: boolean; start_date?: string | null }): Promise<HoldingLinkPreview> =>
+    api.post('/investments/holdings/preview-links', data).then(res => res.data),
 };
 
 export default api;

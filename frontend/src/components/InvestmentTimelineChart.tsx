@@ -29,7 +29,7 @@ interface InvestmentTimelineChartProps {
  */
 const InvestmentTimelineChart: React.FC<InvestmentTimelineChartProps> = ({ events, title = 'Currently Invested Over Time (by Category)' }) => {
   const { labels, datasets } = useMemo(() => {
-    const groupBEvents = events.filter(e => e.group === 'B' && e.category_id);
+    const groupBEvents = events.filter(e => (e.group === 'B' || e.group === 'H') && e.category_id);
 
     const dateSet = new Set<string>();
     groupBEvents.forEach(e => dateSet.add(e.date));

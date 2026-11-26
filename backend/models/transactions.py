@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, DateTime, Numeric, Text, ForeignKey, Integer, Float
+from sqlalchemy import Column, String, DateTime, Numeric, Text, ForeignKey, Integer, Float, Boolean
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -28,6 +28,9 @@ class Transaction(Base):
     balance_after_transaction = Column(Numeric(12, 2), nullable=True)  # Account balance after this transaction
     to_account_balance_after = Column(Numeric(12, 2), nullable=True)  # To-account balance after transfer (for transfers only)
     reward_points = Column(Float, nullable=True)  # Reward points earned on this transaction (credit card only)
+    # Marks the final transaction of an investment cycle in an is_investment category:
+    # any principal still outstanding after it is booked as a realized loss (see investment_service).
+    investment_completed = Column(Boolean, nullable=False, default=False, server_default='false')
     created_at = Column(DateTime, server_default=func.current_timestamp())
     updated_at = Column(DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
     

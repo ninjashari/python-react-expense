@@ -40,6 +40,7 @@ class TransactionDocument(Document):
     balance_after_transaction: Optional[float] = None
     to_account_balance_after: Optional[float] = None
     reward_points: Optional[float] = None
+    investment_completed: bool = False
 
     # Embedded display snapshots (read-heavy data, denormalized on purpose).
     # Raw *_id fields above stay authoritative for aggregation/reports.

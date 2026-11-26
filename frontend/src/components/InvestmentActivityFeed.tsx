@@ -91,10 +91,10 @@ const InvestmentActivityFeed: React.FC<InvestmentActivityFeedProps> = ({ events,
     const byGroup = new Map<string, { label: string; color?: string; events: InvestmentTimelineEvent[] }>();
 
     events.forEach(e => {
-      const key = e.group === 'B' && e.category_id ? e.category_id : 'group-a';
+      const key = (e.group === 'B' || e.group === 'H') && e.category_id ? e.category_id : 'group-a';
       if (!byGroup.has(key)) {
         byGroup.set(key, {
-          label: e.group === 'B' ? (e.category_name || 'Category') : 'Balance-Tracked Accounts',
+          label: e.group === 'B' ? (e.category_name || 'Category') : e.group === 'H' ? `${e.category_name || 'Holding'} (holding)` : 'Balance-Tracked Accounts',
           color: e.category_color,
           events: [],
         });
