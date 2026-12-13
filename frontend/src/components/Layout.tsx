@@ -28,6 +28,7 @@ import {
   Backup,
   Logout,
   Analytics,
+  LocationCity,
   Psychology,
   Lock,
   CalendarMonth,
@@ -71,6 +72,7 @@ const navGroups: NavGroup[] = [
     items: [
       { text: 'All Reports', icon: <Analytics fontSize="small" />, path: '/reports' },
       { text: 'Month-wise', icon: <CalendarMonth fontSize="small" />, path: '/reports/monthwise' },
+      { text: 'City Comparison', icon: <LocationCity fontSize="small" />, path: '/reports/city-comparison' },
     ],
   },
   {
@@ -98,6 +100,7 @@ const pageTitles: Record<string, string> = {
   '/transactions': 'Transactions',
   '/reports': 'Reports',
   '/reports/monthwise': 'Month-wise Reports',
+  '/reports/city-comparison': 'City Comparison',
   '/investments': 'Investments',
   '/reward-points': 'Reward Points',
   '/reward-points/history': 'Points History',

@@ -355,4 +355,30 @@ export const investmentsApi = {
     api.post('/investments/holdings/preview-links', data).then(res => res.data),
 };
 
+export interface CityPeriod { key: string; city: string; start: string; end: string; months: number; rent_paid_by_others: number }
+export interface CityBucket {
+  name: string;
+  group: 'core' | 'other' | 'excluded';
+  totals: Record<string, number>;
+  monthly: Record<string, number>;
+  categories: { name: string; totals: Record<string, number> }[];
+}
+export interface CityComparison {
+  periods: CityPeriod[];
+  buckets: CityBucket[];
+  core: Record<string, { total: number; monthly: number }>;
+  all_spend: Record<string, { total: number; monthly: number }>;
+  salary: Record<string, { total: number; monthly: number }>;
+  monthly: { month: string; period: string | null; core: number; total: number; rent: number }[];
+}
+export interface CityComparisonParams {
+  city_a?: string; a_start?: string; a_end?: string;
+  city_b?: string; b_start?: string; b_end?: string;
+  a_rent_by_others?: number; b_rent_by_others?: number;
+}
+export const reportsApi = {
+  getCityComparison: (params?: CityComparisonParams): Promise<CityComparison> =>
+    api.get('/reports/city-comparison', { params }).then(res => res.data),
+};
+
 export default api;

@@ -23,6 +23,7 @@ import MonthwiseCategoryReport from './pages/MonthwiseCategoryReport';
 import RewardPoints from './pages/RewardPoints';
 import RewardPointsHistory from './pages/RewardPointsHistory';
 import Investments from './pages/Investments';
+import CityComparison from './pages/CityComparison';
 import { useAppNotifications } from './hooks/useAppNotifications';
 
 const queryClient = new QueryClient({
@@ -59,6 +60,7 @@ const AppContent: React.FC = () => {
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/reports" element={<FilteredTransactions />} />
           <Route path="/reports/monthwise" element={<MonthwiseCategoryReport />} />
+          <Route path="/reports/city-comparison" element={<CityComparison />} />
           <Route path="/payees" element={<Payees />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/import" element={<Import />} />
