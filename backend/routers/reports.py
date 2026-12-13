@@ -56,6 +56,7 @@ async def city_comparison(
     b_end: date = Query(None),
     a_rent_by_others: float = Query(0, ge=0, description="Rent for period A paid outside this account"),
     b_rent_by_others: float = Query(0, ge=0, description="Rent for period B paid outside this account"),
+    car_emi: float = Query(0, ge=0, description="Car loan EMI, counted every month in both periods (0 = use actual payments)"),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
@@ -69,4 +70,4 @@ async def city_comparison(
         txns = await _fetch_mongo(str(current_user.id), start, end)
     else:
         txns = await run_in_threadpool(_fetch_pg, db, uuid.UUID(str(current_user.id)), start, end)
-    return build_comparison(txns, periods, {"a": a_rent_by_others, "b": b_rent_by_others})
+    return build_comparison(txns, periods, {"a": a_rent_by_others, "b": b_rent_by_others}, car_emi)

@@ -48,6 +48,7 @@ interface PeriodFilters {
   b_end: string;
   a_rent_by_others: string;
   b_rent_by_others: string;
+  car_emi: string;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -63,6 +64,8 @@ const defaultFilters: PeriodFilters = {
   // Bengaluru Jul - Sep 2025 (3 x 36,000), Pune Oct 2025 - Mar 2026 (6 x 25,000)
   a_rent_by_others: '108000',
   b_rent_by_others: '150000',
+  // Car loan EMI is the same wherever you live, so count it every month in both cities
+  car_emi: '30551',
 };
 
 const COLOR_A = '#2a9d8f';
@@ -141,12 +144,13 @@ const BucketRow: React.FC<{ bucket: CityBucket; cityA: string; cityB: string }> 
 const CityComparison: React.FC = () => {
   usePageTitle({ title: 'City Comparison' });
   const theme = useTheme();
-  const { filters, setFilters } = usePersistentFilters<PeriodFilters>('city-comparison-filters-v3', defaultFilters);
+  const { filters, setFilters } = usePersistentFilters<PeriodFilters>('city-comparison-filters-v4', defaultFilters);
   const params = {
     ...filters,
     b_end: filters.b_end || today(),
     a_rent_by_others: Number(filters.a_rent_by_others) || 0,
     b_rent_by_others: Number(filters.b_rent_by_others) || 0,
+    car_emi: Number(filters.car_emi) || 0,
   };
 
   const { data, isLoading, error } = useQuery({
@@ -263,6 +267,18 @@ const CityComparison: React.FC = () => {
               />
             </Grid>
           ))}
+          <Grid item xs={12} md={6}>
+            <TextField
+              size="small"
+              type="number"
+              label="Car loan EMI (₹ a month, counted in both cities; 0 = actual payments)"
+              value={filters.car_emi}
+              onChange={set('car_emi')}
+              inputProps={{ min: 0, step: 500 }}
+              fullWidth
+              sx={{ pl: 2.25 }}
+            />
+          </Grid>
         </Grid>
       </Paper>
 
@@ -397,6 +413,8 @@ const CityComparison: React.FC = () => {
                 .filter(p => p.rent_paid_by_others > 0)
                 .map(p => `${p.city}: ${inr(p.rent_paid_by_others)}`)
                 .join(', ')}), which is in Rent & housing but not in the month-by-month chart`}
+            {data.car_emi > 0 &&
+              `. The car loan EMI is counted at ${inr(data.car_emi)} every month in both cities; car payments of any other amount (booking fees, prepayments) are under Vehicle purchase & one-offs`}
             .
           </Typography>
         </>

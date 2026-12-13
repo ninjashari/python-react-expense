@@ -369,12 +369,14 @@ export interface CityComparison {
   core: Record<string, { total: number; monthly: number }>;
   all_spend: Record<string, { total: number; monthly: number }>;
   salary: Record<string, { total: number; monthly: number }>;
+  car_emi: number;
   monthly: { month: string; period: string | null; core: number; total: number; rent: number }[];
 }
 export interface CityComparisonParams {
   city_a?: string; a_start?: string; a_end?: string;
   city_b?: string; b_start?: string; b_end?: string;
   a_rent_by_others?: number; b_rent_by_others?: number;
+  car_emi?: number;
 }
 export const reportsApi = {
   getCityComparison: (params?: CityComparisonParams): Promise<CityComparison> =>

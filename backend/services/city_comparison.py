@@ -29,7 +29,8 @@ BUCKET_RULES: List[Tuple[str, str, str]] = [
     ("Utilities & bills", r"(Broadband|Electricity|Phone Bill|LPG|Cooking Gas|Utilities|PNG)", "core"),
     ("Groceries & household", r"^(Groceries|Homeneeds|Fruits|Condiments|House Help|Cooking Help|Plumber|Carpenter|Home |Dry Cleaning|Ant Rep|Disposable|Light Bulb|Bell|Tailor|Stationery|Print)", "core"),
     ("Eating out & food delivery", r"^(Dining Out|Food|Food Order|Beverages|Sweets|Popcorn)$", "core"),
-    ("Vehicle purchase & EMI", r"^(Kia Seltos|Pulsar NS200)$", "other"),
+    ("Car loan EMI", r"^Kia Seltos$", "other"),
+    ("Vehicle purchase & one-offs", r"^Pulsar NS200$", "other"),
     ("Commute & vehicle running", r"(Petrol|Fuel|Fastag|Car Wash|Parking|Bike|Pulsar|Kia Seltos Service|Pollution|Road Toll|Transport$|Helmet|Car Transport)", "core"),
     ("Health & fitness", r"(Medicine|Health|Blood Test|Lab Test|OPD|Fitness|Protein|Omega|IUI|Cloudnine|Grooming|Eye)", "core"),
     ("Insurance", r"^Insurance$", "other"),
@@ -81,9 +82,16 @@ def build_comparison(
     txns: Iterable[Txn],
     periods: List[Period],
     rent_paid_by_others: Optional[Dict[str, float]] = None,
+    car_emi: float = 0.0,
 ) -> dict:
     """rent_paid_by_others: period key -> rent paid outside this account
-    (e.g. by a spouse), added to "Rent & housing" for that period."""
+    (e.g. by a spouse), added to "Rent & housing" for that period.
+
+    car_emi: when set, the car loan is a fixed cost that does not depend on
+    the city, so "Car loan EMI" is counted at this amount every month in
+    every period. Payments of exactly this amount are the EMI; anything else
+    booked to the car (booking fees, prepayments) goes to
+    "Vehicle purchase & one-offs" at its actual amount."""
     bucket_totals: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
     category_totals: Dict[Tuple[str, str], Dict[str, float]] = defaultdict(lambda: defaultdict(float))
     salary: Dict[str, float] = defaultdict(float)
@@ -98,6 +106,8 @@ def build_comparison(
         if period is None:
             continue
         bucket, group = bucket_for(t.category)
+        if bucket == "Car loan EMI" and car_emi and not (t.type == "expense" and abs(t.amount - car_emi) < 1):
+            bucket = "Vehicle purchase & one-offs"
         if bucket == "Salary":
             if t.type == "income":
                 salary[period.key] += t.amount
@@ -118,6 +128,13 @@ def build_comparison(
         if amount:
             bucket_totals["Rent & housing"][key] += amount
             category_totals[("Rent & housing", "Rent paid by others")][key] += amount
+
+    if car_emi:
+        for p in periods:
+            fixed = car_emi * p.months
+            bucket_totals["Car loan EMI"][p.key] = fixed
+            category_totals.pop(("Car loan EMI", "Kia Seltos"), None)
+            category_totals[("Car loan EMI", f"Kia Seltos, ₹{car_emi:,.0f} every month")][p.key] = fixed
 
     group_of = {name: group for name, _, group in BUCKET_RULES}
     order = [name for name, _, _ in BUCKET_RULES if name != "Salary"]
@@ -168,6 +185,7 @@ def build_comparison(
         "buckets": buckets,
         "core": summarise(("core",)),
         "all_spend": summarise(("core", "other")),
+        "car_emi": round(car_emi, 2),
         "salary": {p.key: {"total": round(salary[p.key], 2), "monthly": per_month(salary[p.key], p)} for p in periods},
         "monthly": [
             {"month": m, "period": period_of_month[m], "core": round(v["core"], 2), "total": round(v["total"], 2),
