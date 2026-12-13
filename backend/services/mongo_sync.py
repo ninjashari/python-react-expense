@@ -189,10 +189,10 @@ async def mirror_account_upsert(db: Session, account_id) -> None:
         # this account, on either side.
         ref = _account_ref(account)
         await TransactionDocument.find({"account_id": str(account.id)}).set(
-            {"$set": {"account": ref.model_dump() if ref else None}}
+            {"account": ref.model_dump() if ref else None}
         )
         await TransactionDocument.find({"to_account_id": str(account.id)}).set(
-            {"$set": {"to_account": ref.model_dump() if ref else None}}
+            {"to_account": ref.model_dump() if ref else None}
         )
     except Exception:
         logger.exception("mongo_sync: failed to mirror account %s", account_id)
@@ -230,7 +230,7 @@ async def mirror_category_upsert(db: Session, category_id) -> None:
 
         ref = _category_ref(category)
         await TransactionDocument.find({"category_id": str(category.id)}).set(
-            {"$set": {"category": ref.model_dump() if ref else None}}
+            {"category": ref.model_dump() if ref else None}
         )
     except Exception:
         logger.exception("mongo_sync: failed to mirror category %s", category_id)
@@ -267,7 +267,7 @@ async def mirror_payee_upsert(db: Session, payee_id) -> None:
 
         ref = _payee_ref(payee)
         await TransactionDocument.find({"payee_id": str(payee.id)}).set(
-            {"$set": {"payee": ref.model_dump() if ref else None}}
+            {"payee": ref.model_dump() if ref else None}
         )
     except Exception:
         logger.exception("mongo_sync: failed to mirror payee %s", payee_id)

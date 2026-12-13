@@ -46,7 +46,8 @@ async def test_mirror_transaction_upsert_includes_embedded_snapshots(monkeypatch
         category_id="cat-1", payee_id="payee-1", amount=42.5, type="expense",
         description="groceries", notes=None, date=date(2025, 1, 1),
         balance_after_transaction=957.5, to_account_balance_after=None,
-        reward_points=None, account=account, to_account=None,
+        reward_points=None, investment_completed=False,
+        account=account, to_account=None,
         category=category, payee=payee, created_at=None, updated_at=None,
     )
     db = SimpleNamespace(query=lambda model: _fake_query_first(txn))
@@ -71,6 +72,7 @@ async def test_mirror_transaction_upsert_includes_embedded_snapshots(monkeypatch
     assert doc.category.color == "#ff0000"
     assert doc.payee.name == "Whole Foods"
     assert doc.to_account is None
+    assert doc.investment_completed is False
 
 
 @pytest.mark.asyncio
@@ -81,7 +83,8 @@ async def test_mirror_transaction_upsert_updates_existing_document(monkeypatch):
         category_id=None, payee_id=None, amount=20.0, type="income",
         description=None, notes=None, date=date(2025, 1, 2),
         balance_after_transaction=100.0, to_account_balance_after=None,
-        reward_points=None, account=account, to_account=None,
+        reward_points=None, investment_completed=False,
+        account=account, to_account=None,
         category=None, payee=None, created_at=None, updated_at=None,
     )
     db = SimpleNamespace(query=lambda model: _fake_query_first(txn))
@@ -143,6 +146,11 @@ async def test_mirror_account_upsert_builds_matching_document(monkeypatch):
     assert inserted[0].balance == 1000.0
     # Fans out the updated embedded snapshot to referencing transactions on both sides.
     assert find_result.set.await_count == 2
+    # Beanie's .set() wraps its argument in $set itself; passing {"$set": ...}
+    # nests the operator and Mongo rejects the write.
+    set_args = [call.args[0] for call in find_result.set.await_args_list]
+    assert set_args[0] == {"account": {"id": "acc-2", "name": "Savings", "type": "savings"}}
+    assert set_args[1] == {"to_account": {"id": "acc-2", "name": "Savings", "type": "savings"}}
 
 
 @pytest.mark.asyncio
